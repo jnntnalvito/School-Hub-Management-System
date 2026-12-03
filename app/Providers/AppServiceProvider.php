@@ -2,23 +2,26 @@
 
 namespace App\Providers;
 
+use App\Models\Announcement;
+use App\Services\DashboardService;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Register any application services.
-     */
     public function register(): void
     {
         //
     }
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
-        //
+        View::composer('layouts.partials.sidebar', function ($view) {
+            $view->with('recentAnnouncements', Announcement::where('published_at', '>=', now()->subDays(7))->count());
+        });
+
+        View::composer('layouts.partials.topbar', function ($view) {
+            $view->with('academicYear', app(DashboardService::class)->academicYear());
+        });
     }
 }
