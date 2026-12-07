@@ -4,6 +4,7 @@
         collect(explode(' ', trim($user->name)))->take(2)->map(fn ($part) => \Illuminate\Support\Str::substr($part, 0, 1))->implode('')
     );
     $roleLabel = \Illuminate\Support\Str::headline($user->getRoleNames()->first() ?? 'user');
+    $unread = $unreadNotifications ?? 0;
 @endphp
 
 <header class="sticky top-0 z-20 flex h-[72px] items-center gap-4 border-b border-slate-200 bg-white/90 px-4 backdrop-blur sm:px-8">
@@ -24,10 +25,42 @@
             {{ $academicYear ?? '' }}
         </div>
 
-        <button type="button" class="relative rounded-lg p-2 text-slate-500 hover:bg-slate-100" aria-label="Notifications">
-            <x-icon name="bell" class="h-5 w-5" />
-            <span class="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-indigo-500"></span>
-        </button>
+        {{-- Notifications --}}
+        <div class="relative">
+            <button type="button" id="notification-button" aria-haspopup="true" aria-expanded="false" aria-label="Notifications"
+                    class="relative rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-200">
+                <x-icon name="bell" class="h-5 w-5" />
+                @if ($unread > 0)
+                    <span data-notification-badge
+                          class="absolute -right-0.5 -top-0.5 flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-semibold leading-none text-white ring-2 ring-white">{{ $unread }}</span>
+                @endif
+            </button>
+
+            <div id="notification-panel" class="absolute right-0 z-30 mt-2 hidden w-[calc(100vw-2rem)] max-w-sm overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl sm:w-96">
+                <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+                    <div class="flex items-center gap-2">
+                        <h3 class="text-sm font-semibold text-slate-900">Notifications</h3>
+                        <span class="rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-600">
+                            <span data-unread-count>{{ $unread }}</span> new
+                        </span>
+                    </div>
+                    <button type="button" data-mark-all-read class="text-xs font-medium text-indigo-600 hover:underline">Mark all as read</button>
+                </div>
+
+                <div class="max-h-96 divide-y divide-slate-100 overflow-y-auto">
+                    @forelse ($recentNotifications ?? [] as $notification)
+                        <x-notification-item :notification="$notification" />
+                    @empty
+                        <p class="px-4 py-10 text-center text-sm text-slate-400">You're all caught up.</p>
+                    @endforelse
+                </div>
+
+                <a href="{{ route('notifications.index') }}"
+                   class="block border-t border-slate-100 px-4 py-3 text-center text-sm font-medium text-indigo-600 transition hover:bg-slate-50">
+                    View all notifications
+                </a>
+            </div>
+        </div>
 
         {{-- User menu --}}
         <div class="relative">
@@ -52,3 +85,42 @@
         </div>
     </div>
 </header>
+
+<script>
+    (function () {
+        var button = document.getElementById('notification-button');
+        var panel = document.getElementById('notification-panel');
+        var userMenu = document.getElementById('user-menu');
+
+        function closePanel() {
+            panel.classList.add('hidden');
+            button.setAttribute('aria-expanded', 'false');
+        }
+
+        button.addEventListener('click', function (event) {
+            event.stopPropagation();
+            if (userMenu) { userMenu.classList.add('hidden'); }
+            var isOpen = panel.classList.toggle('hidden') === false;
+            button.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        });
+
+        panel.addEventListener('click', function (event) { event.stopPropagation(); });
+        document.addEventListener('click', closePanel);
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') { closePanel(); }
+        });
+
+        // "Mark all as read" only changes the screen for now (sample data, nothing is saved).
+        document.querySelectorAll('[data-mark-all-read]').forEach(function (trigger) {
+            trigger.addEventListener('click', function () {
+                document.querySelectorAll('[data-unread-dot]').forEach(function (dot) { dot.classList.add('hidden'); });
+                document.querySelectorAll('[data-notification-unread]').forEach(function (item) {
+                    item.classList.remove('bg-indigo-50/60');
+                    item.removeAttribute('data-notification-unread');
+                });
+                document.querySelectorAll('[data-notification-badge]').forEach(function (badge) { badge.classList.add('hidden'); });
+                document.querySelectorAll('[data-unread-count]').forEach(function (counter) { counter.textContent = '0'; });
+            });
+        });
+    })();
+</script>

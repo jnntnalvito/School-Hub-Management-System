@@ -72,8 +72,10 @@
             <x-icon name="help-circle" class="h-6 w-6 text-indigo-500" />
             <p class="mt-3 text-sm font-semibold text-slate-900">A little help?</p>
             <p class="mt-1 text-xs text-slate-500">We're here for your school.</p>
-            <a href="#" class="mt-3 flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700">
-                Help center
+            <a href="{{ route('help') }}"
+               @if (request()->routeIs('help')) aria-current="page" @endif
+               class="mt-3 flex items-center justify-between rounded-lg border px-3 py-2 text-xs font-medium transition {{ request()->routeIs('help') ? 'border-indigo-300 bg-indigo-50 text-indigo-600' : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-600' }}">
+               Help center
                 <x-icon name="arrow-right" class="h-4 w-4" />
             </a>
         </div>

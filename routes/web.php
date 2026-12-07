@@ -51,4 +51,12 @@ Route::middleware('auth')->group(function () {
 
     Route::resource('events', EventController::class)->except('show');
     Route::resource('announcements', AnnouncementController::class)->except('show');
+
+ //help
+Route::get('/help', function () {
+return view('help.index');
+})->middleware(['auth', 'verified'])->name('help');
+
 });
+
+require __DIR__.'/notifications.php';

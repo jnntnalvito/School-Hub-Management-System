@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\Announcement;
 use App\Services\DashboardService;
+use App\Services\NotificationService;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -21,7 +22,13 @@ class AppServiceProvider extends ServiceProvider
         });
 
         View::composer('layouts.partials.topbar', function ($view) {
-            $view->with('academicYear', app(DashboardService::class)->academicYear());
+            $notifications = app(NotificationService::class);
+
+            $view->with([
+                'academicYear' => app(DashboardService::class)->academicYear(),
+                'recentNotifications' => $notifications->recent(),
+                'unreadNotifications' => $notifications->unreadCount(),
+            ]);
         });
     }
 }
