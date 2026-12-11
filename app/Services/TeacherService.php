@@ -14,14 +14,20 @@ class TeacherService
 {
     /**
      * @param  array<string, mixed>  $filters  Supported keys: search
+     * @param  int|null  $classId  When given, only teachers that teach this class (used for students)
      */
-    public function paginate(array $filters = [], int $perPage = 15): LengthAwarePaginator
+    public function paginate(array $filters = [], int $perPage = 15, ?int $classId = null): LengthAwarePaginator
     {
         return Teacher::query()
             ->with('user')
+            ->when($classId !== null, fn ($query) => $query->teachingClass($classId))
             ->when($filters['search'] ?? null, function ($query, $search) {
-                $query->where('employee_number', 'like', "%{$search}%")
-                    ->orWhereHas('user', fn ($user) => $user->where('name', 'like', "%{$search}%"));
+                // The OR conditions must live in their own group, otherwise they
+                // would bypass the class restriction above.
+                $query->where(function ($query) use ($search) {
+                    $query->where('employee_number', 'like', "%{$search}%")
+                        ->orWhereHas('user', fn ($user) => $user->where('name', 'like', "%{$search}%"));
+                });
             })
             ->latest('id')
             ->paginate($perPage)

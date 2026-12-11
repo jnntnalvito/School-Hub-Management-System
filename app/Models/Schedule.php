@@ -6,6 +6,7 @@ use App\Enums\DayOfWeek;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Builder;
 
 class Schedule extends Model
 {
@@ -59,5 +60,15 @@ class Schedule extends Model
             substr((string) $this->start_time, 0, 5),
             substr((string) $this->end_time, 0, 5),
         );
+    }
+
+    public function scopeForTeacher(Builder $query, Teacher $teacher): Builder
+    {
+        return $query->where('teacher_id', $teacher->id);
+    }
+
+    public function scopeForClass(Builder $query, ?int $classId): Builder
+    {
+        return $classId === null ? $query->whereRaw('1 = 0') : $query->where('class_id', $classId);
     }
 }

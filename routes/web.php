@@ -60,3 +60,5 @@ return view('help.index');
 });
 
 require __DIR__.'/notifications.php';
+
+require __DIR__.'/information.php';

@@ -112,7 +112,7 @@
                         <p class="text-xs text-slate-400">The latest from your school community</p>
                     </div>
                     @can('announcements.view')
-                        <a href="{{ route('announcements.index') }}" class="text-xs font-medium text-indigo-600 hover:underline">View all</a>
+                        <a href="{{ route('information.index', ['tab' => 'announcements']) }}" class="text-xs font-medium text-indigo-600 hover:underline">View all</a>
                     @endcan
                 </div>
 
@@ -144,7 +144,7 @@
                     <p class="text-xs text-slate-400">A quick look at what's ahead.</p>
                 </div>
                 @can('events.view')
-                    <a href="{{ route('events.index') }}" class="flex items-center gap-1 text-xs font-medium text-indigo-600 hover:underline">
+                    <a href="{{ route('information.index', ['tab' => 'events']) }}" class="flex items-center gap-1 text-xs font-medium text-indigo-600 hover:underline">
                         View calendar <x-icon name="arrow-right" class="h-3.5 w-3.5" />
                     </a>
                 @endcan

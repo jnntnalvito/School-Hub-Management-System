@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Enums\Gender;
 use App\Http\Controllers\Concerns\ChecksPermissions;
+use App\Models\Schedule;
 use App\Models\Teacher;
 use App\Services\TeacherService;
+use App\Support\AccessScope;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -32,7 +34,30 @@ class TeacherController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
-        return view('teachers.index', ['teachers' => $this->teachers->paginate($request->only('search'))]);
+        $scope = AccessScope::for($request->user());
+
+        // Admin: every teacher. Student: only the teachers of their own class.
+        // Teachers do not get a list of their colleagues.
+        abort_if($scope->isTeacher() || $scope->isNone(), 403);
+
+        $classId = $scope->isStudent() ? $scope->student->class_id : null;
+
+        // Subjects each listed teacher teaches in the student's class ("Math, Science").
+        $subjectsByTeacher = $scope->isStudent()
+            ? Schedule::query()->with('subject')->where('class_id', $classId)->get()
+                ->groupBy('teacher_id')
+                ->map(fn ($lessons) => $lessons->pluck('subject.name')->unique()->sort()->implode(', '))
+            : collect();
+
+        return view('teachers.index', [
+            'teachers' => $this->teachers->paginate(
+                $request->only('search'),
+                15,
+                $scope->isStudent() ? ($classId ?? 0) : null,
+            ),
+            'isStudent' => $scope->isStudent(),
+            'subjectsByTeacher' => $subjectsByTeacher,
+        ]);
     }
 
     public function create(): View

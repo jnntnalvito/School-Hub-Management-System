@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Concerns\ChecksPermissions;
 use App\Models\Subject;
+use App\Models\Teacher;
+use App\Support\AccessScope;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -24,9 +26,17 @@ class SubjectController extends Controller implements HasMiddleware
         ]);
     }
 
-    public function index(): View
+    public function index(Request $request): View
     {
-        return view('subjects.index', ['subjects' => Subject::query()->orderBy('name')->paginate(15)]);
+        $scope = AccessScope::for($request->user());
+        abort_if($scope->isStudent() || $scope->isNone(), 403);
+
+        return view('subjects.index', [
+            'subjects' => Subject::query()
+                ->when($scope->teacher, fn ($query, Teacher $teacher) => $query->taughtBy($teacher))
+                ->orderBy('name')
+                ->paginate(15),
+        ]);
     }
 
     public function create(): View

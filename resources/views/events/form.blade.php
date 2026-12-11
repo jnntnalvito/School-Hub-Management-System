@@ -22,7 +22,7 @@
 
         <div class="mt-6 flex items-center gap-3">
             <x-button type="submit">Save</x-button>
-            <x-button :href="route('events.index')" variant="secondary">Cancel</x-button>
+            <x-button :href="route('information.index', ['tab' => 'events'])" variant="secondary">Cancel</x-button>
         </div>
     </form>
 @endsection

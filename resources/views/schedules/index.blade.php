@@ -3,16 +3,19 @@
 @section('title', 'Schedules')
 
 @section('content')
-    <x-page-header title="Schedules" subtitle="Weekly timetable per class.">
+    <x-page-header title="Schedules"
+                   :subtitle="match ($viewerType) { 'student' => 'Your class timetable.', 'teacher' => 'Your teaching timetable.', default => 'Weekly timetable per class.' }">
         @can('schedules.create')
             <x-button :href="route('schedules.create')"><x-icon name="plus" class="h-4 w-4" /> Add lesson</x-button>
         @endcan
     </x-page-header>
 
-    <form method="GET" action="{{ route('schedules.index') }}" class="mb-4 flex flex-wrap items-end gap-3">
-        <x-select name="class_id" label="Class" :options="$classOptions" :value="request('class_id')" placeholder="All classes" />
-        <x-button type="submit" variant="secondary">Filter</x-button>
-    </form>
+    @if ($canFilterByClass)
+        <form method="GET" action="{{ route('schedules.index') }}" class="mb-4 flex flex-wrap items-end gap-3">
+            <x-select name="class_id" label="Class" :options="$classOptions" :value="request('class_id')" placeholder="All classes" />
+            <x-button type="submit" variant="secondary">Filter</x-button>
+        </form>
+    @endif
 
     <div class="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-sm">
         <div class="overflow-x-auto">

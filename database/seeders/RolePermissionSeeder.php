@@ -33,15 +33,21 @@ class RolePermissionSeeder extends Seeder
 
         Role::findOrCreate(RoleName::Admin->value, 'web')->syncPermissions(Permission::all());
 
+        // Teacher: works with the classes/subjects they teach. The data is limited in the
+        // controllers (see App\Support\AccessScope); these permissions only open the pages.
+        // No "teachers.view" (no list of colleagues) and no "grades.report" (report cards are for students).
         Role::findOrCreate(RoleName::Teacher->value, 'web')->syncPermissions([
-            'students.view', 'teachers.view', 'classes.view', 'subjects.view', 'schedules.view',
+            'students.view', 'classes.view', 'subjects.view', 'schedules.view',
             'attendances.view', 'attendances.record',
-            'grades.view', 'grades.create', 'grades.report',
+            'grades.view', 'grades.create',
             'events.view', 'announcements.view',
         ]);
 
+        // Student: sees only their own class, teachers, grades and report card.
         Role::findOrCreate(RoleName::Student->value, 'web')->syncPermissions([
-            'schedules.view', 'events.view', 'announcements.view',
+            'teachers.view', 'schedules.view',
+            'grades.view', 'grades.report',
+            'events.view', 'announcements.view',
         ]);
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();

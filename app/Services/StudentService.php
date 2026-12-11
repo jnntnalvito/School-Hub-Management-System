@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\RoleName;
 use App\Models\Student;
+use App\Models\Teacher;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Arr;
@@ -14,11 +15,13 @@ class StudentService
 {
     /**
      * @param  array<string, mixed>  $filters  Supported keys: search, class_id
+     * @param  Teacher|null  $taughtBy  When given, only students in classes this teacher teaches
      */
-    public function paginate(array $filters = [], int $perPage = 15): LengthAwarePaginator
+    public function paginate(array $filters = [], int $perPage = 15, ?Teacher $taughtBy = null): LengthAwarePaginator
     {
         return Student::query()
             ->with(['user', 'schoolClass'])
+            ->when($taughtBy, fn ($query, Teacher $teacher) => $query->taughtBy($teacher))
             ->when($filters['class_id'] ?? null, fn ($query, $classId) => $query->where('class_id', $classId))
             ->when($filters['search'] ?? null, function ($query, $search) {
                 $query->where(function ($query) use ($search) {

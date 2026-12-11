@@ -9,6 +9,7 @@ use App\Models\SchoolClass;
 use App\Models\Subject;
 use App\Models\Teacher;
 use App\Services\ScheduleService;
+use App\Support\AccessScope;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -34,9 +35,15 @@ class ScheduleController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
+        $scope = AccessScope::for($request->user());
+        abort_if($scope->isNone(), 403);
+
         $schedules = Schedule::query()
             ->with(['schoolClass', 'subject', 'teacher.user'])
-            ->when($request->input('class_id'), fn ($query, $classId) => $query->where('class_id', $classId))
+            // admin: optional class filter | teacher: own lessons | student: own class only
+            ->when($scope->isAll() && $request->input('class_id'), fn ($query) => $query->where('class_id', $request->input('class_id')))
+            ->when($scope->isTeacher(), fn ($query) => $query->forTeacher($scope->teacher))
+            ->when($scope->isStudent(), fn ($query) => $query->forClass($scope->student->class_id))
             ->orderBy('class_id')
             ->orderBy('day_of_week')
             ->orderBy('start_time')
@@ -45,7 +52,9 @@ class ScheduleController extends Controller implements HasMiddleware
 
         return view('schedules.index', [
             'schedules' => $schedules,
-            'classOptions' => $this->classOptions(),
+            'classOptions' => $scope->isAll() ? $this->classOptions() : [],
+            'canFilterByClass' => $scope->isAll(),
+            'viewerType' => $scope->type,
         ]);
     }
 

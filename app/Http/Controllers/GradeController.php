@@ -10,6 +10,7 @@ use App\Models\Subject;
 use App\Models\Teacher;
 use App\Services\DashboardService;
 use App\Services\GradeService;
+use App\Support\AccessScope;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -37,15 +38,24 @@ class GradeController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
+        $user = $request->user();
+        $scope = AccessScope::for($user);
+        abort_if($scope->isNone(), 403);
+
         $grades = Grade::query()
+            ->visibleTo($user) // admin: all | teacher: own subject + own classes | student: own grades
             ->with(['student.user', 'student.schoolClass', 'subject', 'teacher.user'])
             ->when($request->input('subject_id'), fn ($query, $id) => $query->where('subject_id', $id))
             ->when($request->input('semester'), fn ($query, $semester) => $query->where('semester', $semester))
             ->when($request->input('academic_year'), fn ($query, $year) => $query->where('academic_year', $year))
-            ->when($request->input('search'), function ($query, $search) {
+            ->when(! $scope->isStudent() && $request->input('search'), function ($query) use ($request) {
+                $search = $request->input('search');
+
                 $query->whereHas('student', function ($student) use ($search) {
-                    $student->where('student_number', 'like', "%{$search}%")
-                        ->orWhereHas('user', fn ($user) => $user->where('name', 'like', "%{$search}%"));
+                    $student->where(function ($student) use ($search) {
+                        $student->where('student_number', 'like', "%{$search}%")
+                            ->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%{$search}%"));
+                    });
                 });
             })
             ->latest('id')
@@ -54,38 +64,55 @@ class GradeController extends Controller implements HasMiddleware
 
         return view('grades.index', [
             'grades' => $grades,
-            'subjectOptions' => Subject::query()->orderBy('name')->pluck('name', 'id')->all(),
+            'subjectOptions' => Subject::query()
+                ->when($scope->teacher, fn ($query, Teacher $teacher) => $query->taughtBy($teacher))
+                ->orderBy('name')
+                ->pluck('name', 'id')
+                ->all(),
+            'isStudent' => $scope->isStudent(),
         ]);
     }
 
     public function create(Request $request): View
     {
+        $scope = AccessScope::for($request->user());
+        abort_if($scope->isStudent() || $scope->isNone(), 403);
+
         return view('grades.form', [
-            'studentOptions' => Student::query()->with(['user', 'schoolClass'])->get()
+            // A teacher can only pick students from the classes they teach and the subjects they teach.
+            'studentOptions' => Student::query()
+                ->with(['user', 'schoolClass'])
+                ->when($scope->teacher, fn ($query, Teacher $teacher) => $query->taughtBy($teacher))
+                ->get()
                 ->sortBy(fn (Student $student) => $student->user->name)
                 ->mapWithKeys(fn (Student $student) => [
                     $student->id => $student->user->name.' ('.$student->student_number.')',
                 ])
                 ->all(),
-            'subjectOptions' => Subject::query()->orderBy('name')->pluck('name', 'id')->all(),
+            'subjectOptions' => Subject::query()
+                ->when($scope->teacher, fn ($query, Teacher $teacher) => $query->taughtBy($teacher))
+                ->orderBy('name')
+                ->pluck('name', 'id')
+                ->all(),
             'teacherOptions' => Teacher::query()->with('user')->get()
                 ->sortBy(fn (Teacher $teacher) => $teacher->user->name)
                 ->mapWithKeys(fn (Teacher $teacher) => [$teacher->id => $teacher->user->name])
                 ->all(),
             'typeOptions' => collect(GradeType::cases())->mapWithKeys(fn (GradeType $type) => [$type->value => $type->name])->all(),
-            'needsTeacher' => $request->user()->teacher === null,
+            'needsTeacher' => $scope->isAll(),
             'academicYear' => $this->dashboard->academicYear(),
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
-        $ownTeacherId = $request->user()->teacher?->id;
+        $scope = AccessScope::for($request->user());
+        abort_if($scope->isStudent() || $scope->isNone(), 403);
 
         $data = $request->validate([
             'student_id' => ['required', 'exists:students,id'],
             'subject_id' => ['required', 'exists:subjects,id'],
-            'teacher_id' => [$ownTeacherId ? 'nullable' : 'required', 'exists:teachers,id'],
+            'teacher_id' => [$scope->isTeacher() ? 'nullable' : 'required', 'exists:teachers,id'],
             'type' => ['required', Rule::in(GradeType::values())],
             'score' => ['required', 'numeric', 'between:0,100'],
             'semester' => ['required', 'in:1,2'],
@@ -94,7 +121,19 @@ class GradeController extends Controller implements HasMiddleware
             'notes' => ['nullable', 'string', 'max:255'],
         ]);
 
-        $data['teacher_id'] = $ownTeacherId ?? $data['teacher_id'];
+        if ($scope->isTeacher()) {
+            // Server-side check: the form options can be bypassed, this cannot.
+            $student = Student::findOrFail($data['student_id']);
+
+            if (! $scope->teacher->teaches($student->class_id, (int) $data['subject_id'])) {
+                return back()
+                    ->withInput()
+                    ->withErrors(['student_id' => 'You can only enter grades for students and subjects you teach.']);
+            }
+
+            $data['teacher_id'] = $scope->teacher->id;
+        }
+
         $data['graded_at'] = $data['graded_at'] ?? now()->toDateString();
 
         $this->grades->record($data);

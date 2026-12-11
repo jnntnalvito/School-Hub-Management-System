@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Builder;
 
 class Student extends Model
 {
@@ -42,5 +43,11 @@ class Student extends Model
     public function grades(): HasMany
     {
         return $this->hasMany(Grade::class);
+    }
+
+    /** Students that sit in a class the given teacher teaches. */
+    public function scopeTaughtBy(Builder $query, Teacher $teacher): Builder
+    {
+        return $query->whereIn('class_id', Schedule::query()->where('teacher_id', $teacher->id)->select('class_id'));
     }
 }

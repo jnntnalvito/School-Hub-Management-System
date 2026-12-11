@@ -43,6 +43,12 @@ class SchoolSeeder extends Seeder
             ['level' => 10, 'homeroom_teacher_id' => $englishTeacher->id],
         );
 
+        // 11-A is taught by one teacher only (Alice), so the other teachers must not see its students.
+        $classC = SchoolClass::updateOrCreate(
+            ['name' => '11-A', 'academic_year' => self::ACADEMIC_YEAR],
+            ['level' => 11, 'homeroom_teacher_id' => $mathTeacher->id],
+        );
+
         $lessons = [
             [$classA, $math, $mathTeacher, DayOfWeek::Monday, '07:30:00', '09:00:00', 'Room 101'],
             [$classA, $english, $englishTeacher, DayOfWeek::Tuesday, '07:30:00', '09:00:00', 'Room 102'],
@@ -50,6 +56,8 @@ class SchoolSeeder extends Seeder
             [$classB, $english, $englishTeacher, DayOfWeek::Monday, '07:30:00', '09:00:00', 'Room 102'],
             [$classB, $math, $mathTeacher, DayOfWeek::Tuesday, '09:15:00', '10:45:00', 'Room 101'],
             [$classB, $science, $scienceTeacher, DayOfWeek::Thursday, '07:30:00', '09:00:00', 'Lab 1'],
+            [$classC, $math, $mathTeacher, DayOfWeek::Thursday, '09:15:00', '10:45:00', 'Room 101'],
+            [$classC, $math, $mathTeacher, DayOfWeek::Friday, '07:30:00', '09:00:00', 'Room 101'],
         ];
 
         foreach ($lessons as [$class, $subject, $teacher, $day, $start, $end, $room]) {
@@ -59,12 +67,12 @@ class SchoolSeeder extends Seeder
             );
         }
 
-        $this->seedStudents($classA, $classB);
-        $this->seedGrades([$math, $english, $science], $teachers->all());
+        $this->seedStudents($classA, $classB, $classC);
+        $this->seedGrades();
         $this->seedAttendance($classA, $mathTeacher);
     }
 
-    private function seedStudents(SchoolClass $classA, SchoolClass $classB): void
+    private function seedStudents(SchoolClass $classA, SchoolClass $classB, SchoolClass $classC): void
     {
         $students = [
             ['Emma Wilson', 'emma.wilson@schoolhub.test', 'female', 'S-1001', $classA->id, '2010-03-14'],
@@ -72,6 +80,8 @@ class SchoolSeeder extends Seeder
             ['Olivia Taylor', 'olivia.taylor@schoolhub.test', 'female', 'S-1003', $classA->id, '2010-11-21'],
             ['Noah Anderson', 'noah.anderson@schoolhub.test', 'male', 'S-1004', $classB->id, '2010-01-30'],
             ['Sophia Martin', 'sophia.martin@schoolhub.test', 'female', 'S-1005', $classB->id, '2010-09-09'],
+            ['Mia Clark', 'mia.clark@schoolhub.test', 'female', 'S-1006', $classC->id, '2009-04-18'],
+            ['Ethan Lewis', 'ethan.lewis@schoolhub.test', 'male', 'S-1007', $classC->id, '2009-12-03'],
         ];
 
         $service = app(StudentService::class);
@@ -96,23 +106,22 @@ class SchoolSeeder extends Seeder
         }
     }
 
-    /**
-     * @param  list<Subject>  $subjects
-     * @param  list<Teacher>  $teachers
-     */
-    private function seedGrades(array $subjects, array $teachers): void
+    /** One midterm and one final grade per student, for every subject their class is taught. */
+    private function seedGrades(): void
     {
         if (Grade::query()->exists()) {
             return;
         }
 
-        foreach (Student::all() as $student) {
-            foreach ($subjects as $index => $subject) {
+        $assignments = Schedule::query()->get()->unique(fn (Schedule $lesson) => $lesson->class_id.'-'.$lesson->subject_id);
+
+        foreach ($assignments as $lesson) {
+            foreach (Student::query()->where('class_id', $lesson->class_id)->get() as $student) {
                 foreach ([GradeType::Midterm, GradeType::Final] as $type) {
                     Grade::create([
                         'student_id' => $student->id,
-                        'subject_id' => $subject->id,
-                        'teacher_id' => $teachers[$index]->id,
+                        'subject_id' => $lesson->subject_id,
+                        'teacher_id' => $lesson->teacher_id,
                         'type' => $type,
                         'score' => mt_rand(6000, 10000) / 100,
                         'semester' => 1,

@@ -31,11 +31,10 @@ class AnnouncementController extends Controller implements HasMiddleware
         ]);
     }
 
-    public function index(): View
+    /** The list now lives in the Information Hub (Announcements tab). */
+    public function index(): RedirectResponse
     {
-        return view('announcements.index', [
-            'announcements' => Announcement::query()->latest('published_at')->paginate(10),
-        ]);
+        return redirect()->route('information.index', ['tab' => 'announcements']);
     }
 
     public function create(): View
@@ -47,7 +46,7 @@ class AnnouncementController extends Controller implements HasMiddleware
     {
         Announcement::create($request->validate($this->rules()) + ['created_by' => $request->user()->id]);
 
-        return redirect()->route('announcements.index')->with('status', 'Announcement published.');
+        return redirect()->route('information.index', ['tab' => 'announcements'])->with('status', 'Announcement published.');
     }
 
     public function edit(Announcement $announcement): View
@@ -59,14 +58,14 @@ class AnnouncementController extends Controller implements HasMiddleware
     {
         $announcement->update($request->validate($this->rules()));
 
-        return redirect()->route('announcements.index')->with('status', 'Announcement updated.');
+        return redirect()->route('information.index', ['tab' => 'announcements'])->with('status', 'Announcement updated.');
     }
 
     public function destroy(Announcement $announcement): RedirectResponse
     {
         $announcement->delete();
 
-        return redirect()->route('announcements.index')->with('status', 'Announcement deleted.');
+        return redirect()->route('information.index', ['tab' => 'announcements'])->with('status', 'Announcement deleted.');
     }
 
     /** @return array<string, mixed> */

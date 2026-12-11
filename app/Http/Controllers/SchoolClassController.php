@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Concerns\ChecksPermissions;
 use App\Models\SchoolClass;
 use App\Models\Teacher;
+use App\Support\AccessScope;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -25,10 +26,14 @@ class SchoolClassController extends Controller implements HasMiddleware
         ]);
     }
 
-    public function index(): View
+    public function index(Request $request): View
     {
+        $scope = AccessScope::for($request->user());
+        abort_if($scope->isStudent() || $scope->isNone(), 403);
+
         return view('classes.index', [
             'classes' => SchoolClass::query()
+                ->when($scope->teacher, fn ($query, Teacher $teacher) => $query->taughtBy($teacher))
                 ->with('homeroomTeacher.user')
                 ->withCount('students')
                 ->orderBy('academic_year', 'desc')

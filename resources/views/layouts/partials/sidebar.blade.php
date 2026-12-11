@@ -1,21 +1,24 @@
 @php
+    $viewer = auth()->user();
+    $isStudent = $viewer->hasRole('student');
+
+    // [label, route, active pattern(s), icon, permission, roles that must NOT see the item]
     $groups = [
         'Workspace' => [
-            ['Overview', 'dashboard', 'dashboard', 'grid', null],
-            ['Students', 'students.index', 'students.*', 'users', 'students.view'],
-            ['Teachers', 'teachers.index', 'teachers.*', 'award', 'teachers.view'],
-            ['Classes', 'classes.index', 'classes.*', 'home', 'classes.view'],
-            ['Subjects', 'subjects.index', 'subjects.*', 'book-open', 'subjects.view'],
+            ['Overview', 'dashboard', 'dashboard', 'grid', null, []],
+            ['Students', 'students.index', 'students.*', 'users', 'students.view', []],
+            ['Teachers', 'teachers.index', 'teachers.*', 'award', 'teachers.view', ['teacher']],
+            ['Classes', 'classes.index', 'classes.*', 'home', 'classes.view', []],
+            ['Subjects', 'subjects.index', 'subjects.*', 'book-open', 'subjects.view', []],
         ],
         'Academics' => [
-            ['Schedules', 'schedules.index', 'schedules.*', 'clock', 'schedules.view'],
-            ['Attendance', 'attendances.index', 'attendances.*', 'check-square', 'attendances.view'],
-            ['Grades', 'grades.index', 'grades.*', 'file-text', 'grades.view'],
-            ['Reports', 'reports.index', 'reports.*', 'bar-chart', 'grades.report'],
+            ['Schedules', 'schedules.index', 'schedules.*', 'clock', 'schedules.view', []],
+            ['Attendance', 'attendances.index', 'attendances.*', 'check-square', 'attendances.view', []],
+            [$isStudent ? 'My Grades' : 'Grades', 'grades.index', 'grades.*', 'file-text', 'grades.view', []],
+            [$isStudent ? 'My Report Card' : 'Reports', 'reports.index', 'reports.*', 'bar-chart', 'grades.report', ['teacher']],
         ],
         'Community' => [
-            ['Events', 'events.index', 'events.*', 'calendar', 'events.view'],
-            ['Announcements', 'announcements.index', 'announcements.*', 'message-square', 'announcements.view'],
+            ['Information Hub', 'information.index', ['information.*', 'announcements.*', 'events.*'], 'message-square', 'announcements.view', []],
         ],
     ];
 @endphp
@@ -37,11 +40,19 @@
         </button>
     </div>
 
-    {{-- Navigation --}}
+    {{-- Navigation: an item shows up only if the user has its permission AND is not in its "hidden for" roles --}}
     <nav class="flex-1 space-y-6 overflow-y-auto px-4 pb-4">
         @foreach ($groups as $groupLabel => $items)
             @php
-                $visible = collect($items)->filter(fn ($item) => $item[4] === null || auth()->user()->can($item[4]));
+                $visible = collect($items)->filter(function ($item) use ($viewer) {
+                    [$label, $route, $match, $icon, $permission, $hiddenFor] = $item;
+
+                    if ($permission !== null && ! $viewer->can($permission)) {
+                        return false;
+                    }
+
+                    return $hiddenFor === [] || ! $viewer->hasAnyRole($hiddenFor);
+                });
             @endphp
 
             @if ($visible->isNotEmpty())
@@ -51,10 +62,10 @@
                         @foreach ($visible as [$label, $route, $match, $icon])
                             <li>
                                 <a href="{{ route($route) }}"
-                                   class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium {{ request()->routeIs($match) ? 'bg-indigo-50 text-indigo-600' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}">
+                                   class="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium {{ request()->routeIs(...(array) $match) ? 'bg-indigo-50 text-indigo-600' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}">
                                     <x-icon :name="$icon" class="h-5 w-5 shrink-0" />
                                     <span class="flex-1">{{ $label }}</span>
-                                    @if ($route === 'announcements.index' && ($recentAnnouncements ?? 0) > 0)
+                                    @if ($route === 'information.index' && ($recentAnnouncements ?? 0) > 0)
                                         <span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600">{{ $recentAnnouncements }}</span>
                                     @endif
                                 </a>
@@ -72,10 +83,10 @@
             <x-icon name="help-circle" class="h-6 w-6 text-indigo-500" />
             <p class="mt-3 text-sm font-semibold text-slate-900">A little help?</p>
             <p class="mt-1 text-xs text-slate-500">We're here for your school.</p>
-            <a href="{{ route('help') }}"
+            <a href="{{ Route::has('help') ? route('help') : '#' }}"
                @if (request()->routeIs('help')) aria-current="page" @endif
                class="mt-3 flex items-center justify-between rounded-lg border px-3 py-2 text-xs font-medium transition {{ request()->routeIs('help') ? 'border-indigo-300 bg-indigo-50 text-indigo-600' : 'border-slate-200 bg-white text-slate-700 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-600' }}">
-               Help center
+                Help center
                 <x-icon name="arrow-right" class="h-4 w-4" />
             </a>
         </div>

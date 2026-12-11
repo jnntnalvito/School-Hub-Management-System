@@ -8,7 +8,9 @@ use App\Http\Controllers\Concerns\ChecksPermissions;
 use App\Imports\StudentsImport;
 use App\Models\SchoolClass;
 use App\Models\Student;
+use App\Models\Teacher;
 use App\Services\StudentService;
+use App\Support\AccessScope;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
@@ -40,9 +42,14 @@ class StudentController extends Controller implements HasMiddleware
 
     public function index(Request $request): View
     {
+        $scope = AccessScope::for($request->user());
+
+        // Admin sees everyone, a teacher only the students of the classes they teach.
+        abort_if($scope->isStudent() || $scope->isNone(), 403);
+
         return view('students.index', [
-            'students' => $this->students->paginate($request->only(['search', 'class_id'])),
-            'classOptions' => $this->classOptions(),
+            'students' => $this->students->paginate($request->only(['search', 'class_id']), 15, $scope->teacher),
+            'classOptions' => $this->classOptions($scope->teacher),
         ]);
     }
 
@@ -123,9 +130,11 @@ class StudentController extends Controller implements HasMiddleware
     }
 
     /** @return array<int, string> */
-    private function classOptions(): array
+    private function classOptions(?Teacher $teacher = null): array
     {
-        return SchoolClass::query()->orderBy('name')->get()
+        return SchoolClass::query()
+            ->when($teacher, fn ($query, Teacher $teacher) => $query->taughtBy($teacher))
+            ->orderBy('name')->get()
             ->mapWithKeys(fn (SchoolClass $class) => [$class->id => $class->name.' ('.$class->academic_year.')'])
             ->all();
     }

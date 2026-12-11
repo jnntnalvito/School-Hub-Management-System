@@ -1,0 +1,10 @@
+:{$PORT:80} {
+    # Only the public directory is exposed
+    root * /app/public
+    encode zstd gzip
+
+    # Serve static files, send everything else to Laravel's front controller
+    php_server {
+        try_files {path} index.php
+    }
+}

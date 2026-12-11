@@ -31,11 +31,10 @@ class EventController extends Controller implements HasMiddleware
         ]);
     }
 
-    public function index(): View
+    /** The list now lives in the Information Hub (Events tab). */
+    public function index(): RedirectResponse
     {
-        return view('events.index', [
-            'events' => SchoolEvent::query()->orderBy('starts_at', 'desc')->paginate(10),
-        ]);
+        return redirect()->route('information.index', ['tab' => 'events']);
     }
 
     public function create(): View
@@ -47,7 +46,7 @@ class EventController extends Controller implements HasMiddleware
     {
         SchoolEvent::create($request->validate($this->rules()) + ['created_by' => $request->user()->id]);
 
-        return redirect()->route('events.index')->with('status', 'Event created.');
+        return redirect()->route('information.index', ['tab' => 'events'])->with('status', 'Event created.');
     }
 
     public function edit(SchoolEvent $event): View
@@ -59,14 +58,14 @@ class EventController extends Controller implements HasMiddleware
     {
         $event->update($request->validate($this->rules()));
 
-        return redirect()->route('events.index')->with('status', 'Event updated.');
+        return redirect()->route('information.index', ['tab' => 'events'])->with('status', 'Event updated.');
     }
 
     public function destroy(SchoolEvent $event): RedirectResponse
     {
         $event->delete();
 
-        return redirect()->route('events.index')->with('status', 'Event deleted.');
+        return redirect()->route('information.index', ['tab' => 'events'])->with('status', 'Event deleted.');
     }
 
     /** @return array<string, mixed> */

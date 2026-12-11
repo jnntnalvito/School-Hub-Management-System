@@ -3,14 +3,17 @@
 @section('title', 'Grades')
 
 @section('content')
-    <x-page-header title="Grades" subtitle="Assignments, quizzes, midterm and final scores.">
+    <x-page-header :title="$isStudent ? 'My Grades' : 'Grades'"
+                   :subtitle="$isStudent ? 'Your assignments, quizzes, midterm and final scores.' : 'Assignments, quizzes, midterm and final scores.'">
         @can('grades.create')
             <x-button :href="route('grades.create')"><x-icon name="plus" class="h-4 w-4" /> Add grade</x-button>
         @endcan
     </x-page-header>
 
     <form method="GET" action="{{ route('grades.index') }}" class="mb-4 flex flex-wrap items-end gap-3">
-        <x-field name="search" label="Student" :value="request('search')" placeholder="Name or number" />
+        @unless ($isStudent)
+            <x-field name="search" label="Student" :value="request('search')" placeholder="Name or number" />
+        @endunless
         <x-select name="subject_id" label="Subject" :options="$subjectOptions" :value="request('subject_id')" placeholder="All subjects" />
         <x-select name="semester" label="Semester" :options="['1' => 'Semester 1', '2' => 'Semester 2']" :value="request('semester')" placeholder="All" />
         <x-field name="academic_year" label="Academic year" :value="request('academic_year')" placeholder="2026/2027" />
@@ -22,7 +25,9 @@
             <table class="min-w-full divide-y divide-slate-100 text-sm">
                 <thead class="bg-slate-50 text-left text-xs font-medium uppercase tracking-wide text-slate-500">
                     <tr>
-                        <th class="px-4 py-3">Student</th>
+                        @unless ($isStudent)
+                            <th class="px-4 py-3">Student</th>
+                        @endunless
                         <th class="px-4 py-3">Subject</th>
                         <th class="px-4 py-3">Type</th>
                         <th class="px-4 py-3">Score</th>
@@ -34,10 +39,12 @@
                 <tbody class="divide-y divide-slate-100">
                     @forelse ($grades as $grade)
                         <tr class="hover:bg-slate-50/60">
-                            <td class="px-4 py-3">
-                                <p class="font-medium text-slate-900">{{ $grade->student->user->name }}</p>
-                                <p class="text-xs text-slate-400">{{ $grade->student->student_number }}</p>
-                            </td>
+                            @unless ($isStudent)
+                                <td class="px-4 py-3">
+                                    <p class="font-medium text-slate-900">{{ $grade->student->user->name }}</p>
+                                    <p class="text-xs text-slate-400">{{ $grade->student->student_number }}</p>
+                                </td>
+                            @endunless
                             <td class="px-4 py-3">{{ $grade->subject->name }}</td>
                             <td class="px-4 py-3">{{ $grade->type->name }}</td>
                             <td class="px-4 py-3 font-semibold text-slate-900">{{ number_format((float) $grade->score, 2) }}</td>
