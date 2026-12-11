@@ -1,24 +1,23 @@
 {
-  "$schema": "https://openapi.vercel.sh/vercel.json",
-  "services": {
-    "app": {
-      "root": ".",
-      "entrypoint": "Dockerfile",
-      "runtime": "container"
+  "version": 2,
+  "builds": [
+    {
+      "src": "Dockerfile",
+      "use": "@vercel/docker"
+    },
+    {
+      "src": "public/build/**",
+      "use": "@vercel/static"
     }
-  },
-  "rewrites": [
+  ],
+  "routes": [
     {
-      "source": "/build/(.*)",
-      "destination": "/build/$1"
+      "src": "/build/(.*)",
+      "dest": "/public/build/$1"
     },
     {
-      "source": "/storage/(.*)",
-      "destination": "/storage/$1"
-    },
-    {
-      "source": "/(.*)",
-      "destination": { "service": "app" }
+      "src": "/(.*)",
+      "dest": "/"
     }
   ]
 }
