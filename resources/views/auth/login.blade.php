@@ -9,7 +9,9 @@
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700,800&display=swap" rel="stylesheet">
 
-    @vite('resources/css/app.css')
+    {{-- @vite('resources/css/app.css') --}}
+<link rel="stylesheet" href="/build/assets/app-BNx4uIJ4.css">
+<script src="/build/assets/app-Bwn9szyo.js" defer></script>
 </head>
 <body class="bg-white font-sans text-slate-800 antialiased">
     <div class="grid min-h-screen lg:grid-cols-2">
