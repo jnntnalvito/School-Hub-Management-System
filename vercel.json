@@ -3,21 +3,7 @@
   "builds": [
     {
       "src": "Dockerfile",
-      "use": "@vercel/docker"
-    },
-    {
-      "src": "public/build/**",
-      "use": "@vercel/static"
-    }
-  ],
-  "routes": [
-    {
-      "src": "/build/(.*)",
-      "dest": "/public/build/$1"
-    },
-    {
-      "src": "/(.*)",
-      "dest": "/"
+      "use": "@vercel/static-build"
     }
   ]
 }
