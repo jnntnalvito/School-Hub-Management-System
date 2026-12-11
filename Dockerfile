@@ -42,12 +42,16 @@ RUN composer install \
     --prefer-dist
 
 COPY . .
+# TAMBAHKAN 3 BARIS INI UNTUK BUILD CSS/JS
+RUN npm install
+RUN npm run build
+
 RUN mkdir -p \
-        storage/framework/cache \
-        storage/framework/sessions \
-        storage/framework/views \
-        storage/logs \
-        bootstrap/cache \
+    storage/framework/cache \
+    storage/framework/sessions \
+    storage/framework/views \
+    storage/logs \
+    bootstrap/cache \
     && composer dump-autoload --no-dev --classmap-authoritative \
     && php artisan event:cache \
     && php artisan view:cache
