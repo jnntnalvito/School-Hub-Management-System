@@ -8,6 +8,17 @@
     }
   },
   "rewrites": [
-    { "source": "/(.*)", "destination": { "service": "app" } }
+    {
+      "source": "/build/(.*)",
+      "destination": "/build/$1"
+    },
+    {
+      "source": "/storage/(.*)",
+      "destination": "/storage/$1"
+    },
+    {
+      "source": "/(.*)",
+      "destination": { "service": "app" }
+    }
   ]
 }
