@@ -42,9 +42,6 @@ RUN composer install \
     --prefer-dist
 
 COPY . .
-# TAMBAHKAN 3 BARIS INI UNTUK BUILD CSS/JS
-RUN npm install
-RUN npm run build
 
 RUN mkdir -p \
     storage/framework/cache \
